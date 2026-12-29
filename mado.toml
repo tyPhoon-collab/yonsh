@@ -1,0 +1,6 @@
+[lint.md013]
+line-length = 240
+tables = false
+
+[lint.md029]
+style = "ordered"

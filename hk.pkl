@@ -1,0 +1,58 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+steps {
+    ["byte_order_marker"] = Builtins.byte_order_marker
+    ["mixed_line_ending"] = Builtins.mixed_line_ending
+    ["newlines"] = Builtins.newlines
+    ["trailing_whitespace"] = Builtins.trailing_whitespace
+
+    ["check_added_large_files"] = Builtins.check_added_large_files
+    ["check_case_conflict"] = Builtins.check_case_conflict
+    ["check_merge_conflict"] = Builtins.check_merge_conflict
+    ["check_executables_have_shebangs"] = Builtins.check_executables_have_shebangs
+    ["check_shebang_scripts_are_executable"] = Builtins.check_shebang_scripts_are_executable
+    ["check_symlinks"] = Builtins.check_symlinks
+    ["destroyed_symlinks"] = Builtins.destroyed_symlinks
+    ["forbid_submodules"] = Builtins.forbid_submodules
+    ["betterleaks"] = (Builtins.betterleaks) {
+        // hk can classify standalone key files as non-text.
+        types = null
+        extra_args = List("--validate=false", "--analyze=false")
+    }
+
+    ["go_fmt"] = Builtins.go_fmt
+    ["go_vet"] = Builtins.go_vet
+    ["gomod_tidy"] = Builtins.gomod_tidy
+
+    ["hk_validate"] = Builtins.hk_validate
+    ["just_format"] = (Builtins.just_format) {
+        // macOS xargs lacks the builtin's -d option.
+        glob = "justfile"
+        check = "just --unstable --fmt --check"
+        fix = "just --unstable --fmt"
+    }
+    ["taplo"] = Builtins.taplo
+    ["taplo_format"] = Builtins.taplo_format
+    ["mado"] = Builtins.mado
+}
+
+hooks {
+    ["pre-commit"] {
+        fix = true
+        stash = "git"
+        steps = module.steps
+    }
+    ["commit-msg"] {
+        steps {
+            ["check_conventional_commit"] = Builtins.check_conventional_commit
+        }
+    }
+    ["pre-push"] {
+        steps {
+            ["test"] {
+                check = "just test"
+            }
+        }
+    }
+}

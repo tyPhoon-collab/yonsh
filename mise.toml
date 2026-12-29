@@ -1,0 +1,14 @@
+[tools]
+"aqua:akiomik/mado" = "0.4.0"
+go = "1.27.3"
+"go:github.com/betterleaks/betterleaks/v2" = "2.0.3"
+hk = { version = "2.19.0", workflow = "release.yml" }
+just = "1.59.0"
+taplo = "0.10.0"
+
+[env]
+CGO_ENABLED = "1"
+GOTOOLCHAIN = "local"
+
+[hooks]
+postinstall = "hk install"
