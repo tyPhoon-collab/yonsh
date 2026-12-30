@@ -108,13 +108,13 @@ func TestMCPServer(t *testing.T) {
 	}
 	bgID := idOf(t, mcpText(t, res))
 	res = callTool(map[string]any{"mode": "!", "command": "stop " + bgID})
-	if res.IsError || mcpText(t, res) != "stop requested" {
+	if res.IsError || mcpText(t, res) != "exit 143 [stop requested]" {
 		t.Fatalf("stop mismatch: isError=%v text=%q", res.IsError, mcpText(t, res))
 	}
-	eventually(t, func() bool {
-		r := callTool(map[string]any{"mode": "@", "command": bgID})
-		return !r.IsError && strings.HasPrefix(mcpText(t, r), "exit ")
-	})
+	res = callTool(map[string]any{"mode": "@", "command": bgID})
+	if res.IsError || mcpText(t, res) != "exit 143 [stop requested]\nbg" {
+		t.Fatalf("stopped replay mismatch: isError=%v text=%q", res.IsError, mcpText(t, res))
+	}
 
 	// yonsh-level refusal and invalid cwd set isError=true.
 	res = callTool(map[string]any{"mode": "?"})

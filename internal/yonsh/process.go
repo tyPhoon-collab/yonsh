@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"os/signal"
 	"strings"
 	"syscall"
 	"time"
@@ -54,12 +55,17 @@ func launch(command string) int {
 	return 0
 }
 
+const stopGrace = 2 * time.Second
+
 // The guard owns its process group until it kills it. EOF also fires if
 // the monitor dies, without a lookup or a race against PID reuse.
 func guard(command, id string) int {
 	if syscall.Getpgrp() != os.Getpid() {
 		return 125
 	}
+	// Catch SIGTERM in guard so signaling the process group does not kill guard;
+	// Go's registered handler resets to SIG_DFL across exec in child processes.
+	signal.Notify(make(chan os.Signal, 1), syscall.SIGTERM)
 	syscall.CloseOnExec(4)
 	control := os.NewFile(4, "control")
 	cmd, err := shell(command, id)
@@ -71,8 +77,18 @@ func guard(command, id string) int {
 		return 125
 	}
 	fmt.Fprintln(control, "started")
-	go func() { io.Copy(io.Discard, os.Stdin); syscall.Kill(0, syscall.SIGKILL) }()
+	done := make(chan struct{})
+	go func() {
+		io.Copy(io.Discard, os.Stdin)
+		syscall.Kill(0, syscall.SIGTERM)
+		select {
+		case <-done:
+		case <-time.After(stopGrace):
+			syscall.Kill(0, syscall.SIGKILL)
+		}
+	}()
 	cmd.Wait()
+	close(done)
 	code := cmd.ProcessState.ExitCode()
 	if code < 0 {
 		code = 128 + int(cmd.ProcessState.Sys().(syscall.WaitStatus).Signal())

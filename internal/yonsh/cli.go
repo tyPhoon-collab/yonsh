@@ -5,6 +5,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"time"
 
 	"yonsh/internal/display"
 	"yonsh/internal/history"
@@ -81,6 +82,8 @@ func fail(message string) int {
 	return 2
 }
 
+const stopWait = 3 * time.Second
+
 func stop(id string) int {
 	h, err := history.Open()
 	if err != nil {
@@ -90,6 +93,16 @@ func stop(id string) int {
 	if err = h.Stop(id); err != nil {
 		return fail(err.Error())
 	}
-	fmt.Println("stop requested")
-	return 0
+	deadline := time.Now().Add(stopWait)
+	for {
+		if o, err := h.Outcome(id); err == nil && o.State != "running" {
+			fmt.Println(formatOutcome(o))
+			return 0
+		}
+		if time.Now().After(deadline) {
+			fmt.Println("stop requested")
+			return 0
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 }

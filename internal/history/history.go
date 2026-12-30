@@ -196,6 +196,15 @@ func (r *Record) StopRequested() bool {
 	return r.h.db.QueryRow("SELECT stop_requested FROM runs WHERE id=?", r.ID).Scan(&stop) == nil && stop
 }
 
+func (h *Store) Outcome(id string) (Outcome, error) {
+	var o Outcome
+	err := h.db.QueryRow(
+		`SELECT state,exit_code,coalesce(source_issue,''),coalesce(output_issue,''),stop_requested FROM runs WHERE id=?`,
+		id,
+	).Scan(&o.State, &o.ExitCode, &o.SourceIssue, &o.OutputIssue, &o.StopRequested)
+	return o, err
+}
+
 type Entry struct {
 	ID, Started, Mode, Command string
 	Outcome

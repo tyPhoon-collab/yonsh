@@ -299,10 +299,20 @@ func TestLifecycle(t *testing.T) {
 	if out := call(t, ref, 0); out != "running\nready\n" {
 		t.Fatal(out)
 	}
-	call(t, "! stop "+id, 0)
+	if out := call(t, "! stop "+id, 0); out != "exit 143 [stop requested]\n" {
+		t.Fatal(out)
+	}
 	call(t, "! stop "+id, 2)
-	eventually(t, func() bool { return call(t, ref, 0) == "exit 137 [stop requested]\nready\n" })
-	if list := call(t, "@", 0); strings.Count(list, "\n") != 2 || strings.Contains(list, "! stop") || !strings.Contains(list, "[stop requested]") {
+	if out := call(t, ref, 0); out != "exit 143 [stop requested]\nready\n" {
+		t.Fatal(out)
+	}
+	stubborn := idOf(t, call(t, "& trap '' TERM; echo stubborn; sleep 30", 0))
+	t.Cleanup(func() { exec.Command(binary, "-c", "! stop "+stubborn).Run() })
+	eventually(t, func() bool { return call(t, "@ "+stubborn, 0) == "running\nstubborn\n" })
+	if out := call(t, "! stop "+stubborn, 0); out != "exit 137 [stop requested]\n" {
+		t.Fatal(out)
+	}
+	if list := call(t, "@", 0); strings.Count(list, "\n") != 3 || strings.Contains(list, "! stop") || !strings.Contains(list, "[stop requested]") {
 		t.Fatal(list)
 	}
 }
