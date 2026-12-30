@@ -71,12 +71,12 @@ func lookup(args []string) int {
 	}
 	defer h.Close()
 	var d display.Buffer
-	var status, id string
-	err = read(h, "", args, &d, func(o history.Outcome) { status = formatOutcome(o); id = args[0] })
+	var status string
+	err = read(h, "", args, &d, func(o history.Outcome) { status = formatOutcome(o) })
 	if err != nil {
 		return fail("History unavailable: " + err.Error())
 	}
-	d.Show(os.Stdout, status, id, false, len(args) == 0)
+	d.Show(os.Stdout, status, strings.TrimSpace(strings.Join(args, " ")), false, len(args) == 0)
 	return 0
 }
 
@@ -92,7 +92,7 @@ func raw(action string, args []string) int {
 				return
 			}
 		}
-		fmt.Fprintln(os.Stderr, kind+":", detail)
+		fmt.Fprintln(os.Stderr, "yonsh:", kind+":", detail)
 	}
 	if action == "history" && len(args) != 0 || action == "read" && len(args) == 0 {
 		report("reference failed", "expected yonsh history or yonsh read ID [--stdout|--stderr]")

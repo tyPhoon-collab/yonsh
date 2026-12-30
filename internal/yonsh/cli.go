@@ -10,8 +10,13 @@ import (
 	"yonsh/internal/history"
 )
 
-const usage = `Not executed: missing prefix or invalid arguments. Use ? for output, ! for status, & to start, @ for history.
-Example: yonsh -c '? git status'`
+const prefixHelp = `Use a single prefix for the entire Bash script.
+Prefer ! to save context when you only need the exit status.
+  ! make test     Show output on failure; save it either way
+  ? pwd; ls       Show command output
+  & npm run dev   Run in background
+  @               List history
+  @ <id>          Read saved output`
 
 var direct = regexp.MustCompile(`^@[ \t]+([a-zA-Z0-9_-]+)(?:[ \t]+(--stdout|--stderr))?[ \t]*$`)
 var stopCommand = regexp.MustCompile(`^stop[ \t]+([a-zA-Z0-9_-]+)[ \t]*$`)
@@ -32,11 +37,16 @@ func Main() int {
 		return raw(args[0], args[1:])
 	}
 	if len(args) != 2 || args[0] != "-c" {
-		return fail(usage)
+		return fail("Not executed: invalid arguments. Usage: yonsh -c '<input>'")
 	}
 	input := strings.TrimLeft(args[1], " \t\n")
-	if len(input) == 0 || !strings.ContainsRune("?!&@", rune(input[0])) || len(input) > 1 && !strings.ContainsRune(" \t\n", rune(input[1])) {
-		return fail(usage)
+	switch {
+	case input == "":
+		return fail("Not executed: empty input.\n" + prefixHelp)
+	case !strings.ContainsRune("?!&@", rune(input[0])):
+		return fail("Not executed: missing prefix.\n" + prefixHelp)
+	case len(input) > 1 && !strings.ContainsRune(" \t\n", rune(input[1])):
+		return fail("Not executed: missing space after prefix.\nExample: ? git status")
 	}
 	mode := input[0]
 	command := strings.TrimLeft(input[1:], " \t\n")
@@ -49,7 +59,7 @@ func Main() int {
 		}
 		command = input
 	} else if command == "" {
-		return fail(usage)
+		return fail("Not executed: missing command after prefix.\nExample: ? git status")
 	}
 	if mode == '&' {
 		return launch(command)
@@ -63,6 +73,7 @@ func Main() int {
 }
 
 func fail(message string) int {
+	message = "yonsh: " + message
 	fmt.Fprintln(os.Stderr, message[:min(len(message), display.Budget-1)])
 	return 2
 }

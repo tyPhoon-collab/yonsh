@@ -79,18 +79,23 @@ func Incomplete(reason string) string {
 	return " [incomplete: " + reason + "]"
 }
 
-func (d *Buffer) Show(w io.Writer, status, id string, quiet, list bool) {
+func (d *Buffer) Show(w io.Writer, status, reference string, quiet, list bool) {
 	if status != "" {
 		status += "\n"
 	}
-	if (quiet && d.raw > 0) || len(status)+d.body.Len() > Budget {
+	overBudget := len(status)+d.body.Len() > Budget
+	if (quiet && d.raw > 0) || overBudget {
 		if list {
 			fmt.Fprintln(w, "History too large; use @ | head")
 			return
 		}
 		ref := "not saved"
-		if id != "" {
-			ref = "@ " + id
+		if reference != "" {
+			ref = "@ " + reference
+			if overBudget {
+				fmt.Fprintf(w, "%s%d bytes omitted. Filter with head, tail, grep, etc.\n%s | head\n", status, d.raw, ref)
+				return
+			}
 		}
 		fmt.Fprintf(w, "%s%d bytes omitted (%s)\n", status, d.raw, ref)
 		return

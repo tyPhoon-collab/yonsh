@@ -61,13 +61,19 @@ yonsh が制御するのは、自身を経由した実行からエージェン�
 
 ### エラーからの復旧
 
-シェル自身のエラーは、実行の有無、原因、次に取れる操作を短く伝える。
+シェル自身のエラーは `yonsh:` で始め、実行の有無、原因、次に取れる操作を短く伝える。
 記号の指定漏れには、各記号の意味と有効な入力例を添える。
 元の入力には機密情報が含まれ得るため、例には固定のコマンドを使う。
 
 ```text
-Not executed: missing prefix. Use ? for output, ! for status, & to start, @ for history.
-Example: ? git status
+yonsh: Not executed: missing prefix.
+Use a single prefix for the entire Bash script.
+Prefer ! to save context when you only need the exit status.
+  ! make test     Show output on failure; save it either way
+  ? pwd; ls       Show command output
+  & npm run dev   Run in background
+  @               List history
+  @ <id>          Read saved output
 ```
 
 実行後の保存失敗は未実行と区別し、元の終了状態を残す。
@@ -128,7 +134,8 @@ yonsh は stdout と stderr を区別して記録し、通常の表示と `@ <id
 
 本文を表示する場合、正規化後の応答がバイト予算に収まれば全文を返す。
 初期検証では通知を含めて 8 KiB を仮の予算とする。
-超える場合は本文を一切返さず、終了状態、実行 ID、出力サイズなどを短く返す。
+超える場合は本文を一切返さず、終了状態と出力サイズを返す。
+保存済みの出力には、実行 ID と指定されたストリームを使って絞り込む入力例を添える。
 行数では切らず、先頭や末尾のプレビューも自動生成しない。
 未知のコマンドや巨大な単一行、検索結果にも同じ予算を適用する。
 

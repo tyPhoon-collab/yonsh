@@ -71,10 +71,22 @@ func TestPrefixAndBash(t *testing.T) {
 	isolate(t)
 	t.Setenv("BASH_ENV", "init")
 	os.WriteFile("init", []byte("echo init >> count\n"), 0600)
-	for _, input := range []string{"touch marker", "!touch marker", "?", ""} {
+	for input, reason := range map[string]string{
+		"touch marker":  "missing prefix",
+		"!touch marker": "missing space",
+		"?":             "missing command",
+		" ":             "empty input",
+	} {
 		out := call(t, input, 2)
-		if !strings.Contains(out, "Not executed") || strings.Contains(out, "marker") {
-			t.Fatal(out)
+		if !strings.HasPrefix(out, "yonsh: Not executed: "+reason) || strings.Contains(out, "marker") || strings.Contains(out, "yonsh -c") {
+			t.Fatalf("%q: %s", input, out)
+		}
+		if reason == "missing prefix" {
+			for _, hint := range []string{"Bash", "? ", "! ", "& ", "@ ", "@ <id>"} {
+				if !strings.Contains(out, hint) {
+					t.Errorf("missing %q in %q", hint, out)
+				}
+			}
 		}
 	}
 	for _, name := range []string{"count", "marker"} {
@@ -190,7 +202,7 @@ func TestRawReferences(t *testing.T) {
 		t.Fatal(out)
 	}
 	for _, args := range [][]string{{"read"}, {"read", "missing"}, {"history", "extra"}} {
-		if out, err := exec.Command(binary, args...).CombinedOutput(); err == nil || !bytes.Contains(out, []byte("reference failed")) {
+		if out, err := exec.Command(binary, args...).CombinedOutput(); err == nil || !bytes.HasPrefix(out, []byte("yonsh: reference failed")) {
 			t.Fatal(args, err, string(out))
 		}
 	}
@@ -208,6 +220,12 @@ func TestDisplayBoundaries(t *testing.T) {
 		t.Fatal("preview leaked")
 	}
 	id := idOf(t, out)
+	if !strings.Contains(out, "\n@ "+id+" | head\n") {
+		t.Fatal(out)
+	}
+	if stream := call(t, "@ "+id+" --stdout", 0); !strings.Contains(stream, "@ "+id+" --stdout | head\n") {
+		t.Fatal(stream)
+	}
 	if again := call(t, "@ "+id, 0); again != out {
 		t.Fatal(again)
 	}
