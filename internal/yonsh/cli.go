@@ -36,6 +36,9 @@ func Main() int {
 	if len(args) > 0 && (args[0] == "history" || args[0] == "read") {
 		return raw(args[0], args[1:])
 	}
+	if len(args) > 0 && args[0] == "mcp" {
+		return serveMCP(args[1:])
+	}
 	if len(args) != 2 || args[0] != "-c" {
 		return fail("Not executed: invalid arguments. Usage: yonsh -c '<input>'")
 	}

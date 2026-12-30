@@ -1,15 +1,18 @@
 ---
 name: yonsh
 description: >-
-  yonsh がシェルの環境での最初の操作前、yonsh での実行指示、
-  または yonsh: エラー（missing prefix など）を受けたときに読む。
+  yonsh がシェルまたは MCP ツールとして使える環境での最初のコマンド実行前、
+  yonsh での実行指示、または yonsh: エラー（missing prefix など）を受けたときに読む。
 ---
 
 # yonsh
 
 実行と出力の確認を分ける。
 出力量の制御は yonsh に任せ、必要な情報だけを読む。
-シェルが yonsh なら例のとおり記号から入力し、通常のシェルからは `yonsh -c '? git status'` のように呼び出す。
+
+- **シェルが yonsh**: 例のとおり記号から入力する。
+- **yonsh MCP ツール**: `mode` に記号、`command` に記号を除いた中身を渡す（例: `mode: "!"`, `command: "make test"`）。
+- **通常のシェル**: `yonsh -c '? git status'` のように呼び出す。
 
 ## 実行
 
