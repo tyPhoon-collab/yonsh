@@ -6,7 +6,7 @@ import (
 	"io"
 )
 
-const Budget = 8 << 10
+const Budget = 4 << 10
 
 // Keep only a possible full response, even for an unbounded single line.
 type Buffer struct {
