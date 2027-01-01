@@ -64,5 +64,6 @@ jobs:
           cd dist
           sha256sum yonsh_*.tar.gz > SHA256SUMS
           gh release create "${GITHUB_REF_NAME}" yonsh_*.tar.gz SHA256SUMS \
+            --repo "${GITHUB_REPOSITORY}" \
             --title "${GITHUB_REF_NAME}" \
             --generate-notes
