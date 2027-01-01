@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"yonsh/internal/yonsh"
+	"github.com/tyPhoon-collab/yonsh/internal/yonsh"
 )
 
 func main() { os.Exit(yonsh.Main()) }

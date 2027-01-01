@@ -59,7 +59,7 @@ func serveMCP(args []string) int {
 func newMCPServer(exe string) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{
 		Name:    "yonsh",
-		Version: "0.1.0",
+		Version: Version,
 	}, nil)
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "yonsh",

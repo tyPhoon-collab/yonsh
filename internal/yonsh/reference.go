@@ -8,8 +8,8 @@ import (
 	"strings"
 	"syscall"
 
-	"yonsh/internal/display"
-	"yonsh/internal/history"
+	"github.com/tyPhoon-collab/yonsh/internal/display"
+	"github.com/tyPhoon-collab/yonsh/internal/history"
 )
 
 func issues(o history.Outcome) string {

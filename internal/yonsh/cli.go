@@ -7,9 +7,12 @@ import (
 	"strings"
 	"time"
 
-	"yonsh/internal/display"
-	"yonsh/internal/history"
+	"github.com/tyPhoon-collab/yonsh/internal/display"
+	"github.com/tyPhoon-collab/yonsh/internal/history"
 )
+
+// Version is set at build time via -ldflags.
+var Version = "dev"
 
 const prefixHelp = `Use a single prefix for the entire Bash script.
 Prefer ! to save context when you only need the exit status.
@@ -33,6 +36,13 @@ func Main() int {
 		if len(args) == 1 {
 			return run('&', args[0], os.NewFile(3, "ready"))
 		}
+	}
+	if len(args) > 0 && (args[0] == "version" || args[0] == "--version") {
+		if len(args) != 1 {
+			return fail("Not executed: invalid arguments. Usage: yonsh version")
+		}
+		fmt.Println("yonsh " + Version)
+		return 0
 	}
 	if len(args) > 0 && (args[0] == "history" || args[0] == "read") {
 		return raw(args[0], args[1:])

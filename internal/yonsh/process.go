@@ -12,8 +12,8 @@ import (
 	"syscall"
 	"time"
 
-	"yonsh/internal/display"
-	"yonsh/internal/history"
+	"github.com/tyPhoon-collab/yonsh/internal/display"
+	"github.com/tyPhoon-collab/yonsh/internal/history"
 )
 
 func self(role string, args ...string) (*exec.Cmd, error) {

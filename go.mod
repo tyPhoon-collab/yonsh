@@ -1,4 +1,4 @@
-module yonsh
+module github.com/tyPhoon-collab/yonsh
 
 go 1.25.0
 

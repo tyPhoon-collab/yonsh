@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"yonsh/internal/display"
-	"yonsh/internal/history"
+	"github.com/tyPhoon-collab/yonsh/internal/display"
+	"github.com/tyPhoon-collab/yonsh/internal/history"
 )
 
 var binary string
@@ -29,7 +29,7 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	binary = filepath.Join(dir, "yonsh")
-	build := exec.Command("go", "build", "-o", binary, "yonsh")
+	build := exec.Command("go", "build", "-o", binary, "github.com/tyPhoon-collab/yonsh")
 	build.Stderr = os.Stderr
 	if err = build.Run(); err != nil {
 		panic(err)
@@ -65,6 +65,18 @@ func idOf(t *testing.T, out string) string {
 		t.Fatalf("missing ID: %q", out)
 	}
 	return id
+}
+
+func TestVersion(t *testing.T) {
+	for _, arg := range []string{"version", "--version"} {
+		out, err := exec.Command(binary, arg).CombinedOutput()
+		if err != nil || string(out) != "yonsh dev\n" {
+			t.Fatalf("%s: %v, %q", arg, err, out)
+		}
+	}
+	if out, err := exec.Command(binary, "version", "extra").CombinedOutput(); err == nil || !bytes.HasPrefix(out, []byte("yonsh: Not executed:")) {
+		t.Fatalf("extra arg: %v, %q", err, out)
+	}
 }
 
 func TestPrefixAndBash(t *testing.T) {

@@ -7,8 +7,8 @@ import (
 	"sync"
 	"syscall"
 
-	"yonsh/internal/display"
-	"yonsh/internal/history"
+	"github.com/tyPhoon-collab/yonsh/internal/display"
+	"github.com/tyPhoon-collab/yonsh/internal/history"
 )
 
 type capture struct {

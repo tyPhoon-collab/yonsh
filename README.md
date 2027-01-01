@@ -9,11 +9,11 @@ Yon Shell（yonsh）は、AI コーディングエージェント向けの非対
 あとから「追加したテストも走ったか」と気になったら、`@` で同じ実行のログを検索できる。
 
 ```sh
-./yonsh -c '! go test -v ./...'
+yonsh -c '! go test -v ./...'
 # exit 0
 # 1023 bytes omitted (@ a1b2c3d4e5f60708)
 
-./yonsh -c '@ a1b2c3d4e5f60708 | grep TestReplay'
+yonsh -c '@ a1b2c3d4e5f60708 | grep TestReplay'
 # exit 0
 # === RUN   TestReplay
 # --- PASS: TestReplay (0.09s)
@@ -38,73 +38,64 @@ Yon Shell（yonsh）は、AI コーディングエージェント向けの非対
 超えたら先頭や末尾だけを抜き出さず、本文の代わりに実行 ID と出力サイズを返す。
 この上限は最終応答だけに適用し、`grep` などのパイプ先には表示用に加工する前の保存済み出力を渡す。
 
-## 試す
+## インストール
 
-現在の委譲先は Bash のみ。
-Unix 環境で mise を有効にし、Bash と C コンパイラ（SQLite 用の cgo）を用意する。
-Go と just は `mise.toml` で指定したバージョンを使う。
+現在の対応環境は macOS（arm64）と Linux（amd64 / arm64）、委譲先は Bash のみ。
+
+### mise
+
+```sh
+mise use -g github:tyPhoon-collab/yonsh
+```
+
+### GitHub Releases
+
+[Releases](https://github.com/tyPhoon-collab/yonsh/releases) から対象 OS/Arch のアーカイブを展開し、`yonsh` を `PATH` の通った場所へ置く。
+
+### go install
+
+C コンパイラ（SQLite 用の cgo）が必要。
+
+```sh
+CGO_ENABLED=1 go install github.com/tyPhoon-collab/yonsh@latest
+```
+
+## 基本的な使い方
+
+```sh
+yonsh --version
+yonsh -c '! printf hello'
+yonsh -c '@'
+yonsh -c '@ ID'
+yonsh -c '@ ID --stdout | head -c 200'
+yonsh -c '& sleep 60'
+yonsh -c '! stop ID'
+```
+
+`&` で起動したプロセスは呼び出し元が終了しても動き続ける。
+`! stop ID` は対象の実行に停止要求を記録し、新しい履歴は作らない。
+
+MCP サーバー（`yonsh mcp`）、Pi の `shellPath` 差し替え、スキル [SKILL.md](skills/yonsh/SKILL.md) の配置は [エージェントとの統合と運用](docs/integration.md) を参照。
+`yonsh read` や `yonsh history` の使い方も同じ文書にまとめている。
+
+## ドキュメント
+
+- [エージェントとの統合と運用](docs/integration.md)：MCP、Pi 差し替え、スキル配置、履歴参照、適用範囲。
+- [製品仕様](docs/PRD.md)：入力の解釈、出力の上限、履歴の共有範囲。
+- [実行履歴のスキーマ](docs/schema.md)：ER 図と状態遷移図。
+- [MVP 検証](docs/MVP.md)：Bash やハーネスとの統合、容量の境界、障害時の挙動。
+
+## 開発と検証
+
+Unix 環境で mise を有効にし、Bash と C コンパイラを用意する。
 
 ```sh
 mise trust
 mise install
-just --list
-just run '? git status'
+just test
+just check
 ```
 
-`just run` は `./yonsh` をビルドし、引数を一つの入力として `-c` に渡す。
-引数を省略すると履歴を表示する。
-ビルドしたバイナリは直接呼び出せる。
+## ライセンス
 
-```sh
-./yonsh -c '! printf hello'
-./yonsh -c '@'
-./yonsh -c '& sleep 60'
-```
-
-次の `ID` には、応答か履歴一覧に表示された実行 ID を入れる。
-
-```sh
-./yonsh -c '@ ID'
-./yonsh -c '@ ID --stdout | head -c 200'
-./yonsh -c '! stop ID'
-```
-
-`&` で起動したプロセスは呼び出し元が終了しても動き続ける。
-`running` はサービスの利用開始を保証しない。
-`! stop ID` は対象の実行に停止要求を記録し、新しい履歴は作らない。
-`stop requested` は要求の受付を示し、停止完了を意味しない。
-
-## 他のコマンドから履歴を読む
-
-`./yonsh history` は履歴一覧を、`./yonsh read ID [--stdout|--stderr]` は保存した出力を返す。
-どちらも新しい履歴を作らず、表示用の整形や 4 KiB の上限を適用しない。
-参照に失敗すると非ゼロで終了し、単独で呼び出した場合は標準エラー出力に理由を示す。
-
-```sh
-./yonsh history | head
-./yonsh read ID --stdout | grep error
-./yonsh -c '! @ ID --stdout | grep -q error'
-./yonsh -c '? diff <(./yonsh read ID1) <(./yonsh read ID2)'
-```
-
-`-c` では入力の先頭、または `?`、`!`、`&` の直後にある独立した `@` だけが短縮記法になる。
-コマンドの途中では `yonsh read` や `yonsh history` を明示する。
-
-## 適用範囲
-
-既存のシェルから明示的に呼び出すと、yonsh を通したコマンドだけが対象になる。
-ハーネスのシェルに指定する場合は `? git status` のように入力する。
-記号のない内部コマンドも拒否するため、差し替え前にハーネスからの呼び出し方を確認する。
-
-コマンド、開始時の作業ディレクトリ、委譲先シェル、出力は `$XDG_CACHE_HOME/yonsh/history.sqlite3`（既定は `~/.cache/yonsh/history.sqlite3`）に平文で残る。
-同じ履歴を共有する OS ユーザーは、別の作業ディレクトリのログも読め、継続実行を停止できる。
-停止とキャンセルの対象は管理するプロセスグループ内に限る。
-Bash のファイル記述子 3 は参照失敗の通知に使う。
-
-## 開発と検証
-
-- [製品仕様](docs/PRD.md)：入力の解釈、出力の上限、履歴の共有範囲を確認する。
-- [実行履歴のスキーマ](docs/schema.md)：ER 図と状態遷移図で、実行と出力の関係を確認する。
-- [MVP 検証](docs/MVP.md)：Bash やハーネスとの統合、容量の境界、障害時の挙動を検証する。
-
-自動テストは `just test`、整形の確認と静的解析、Race Detector 付きテストは `just check` で実行する。
+[MIT](LICENSE)
