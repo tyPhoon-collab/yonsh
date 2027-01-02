@@ -37,6 +37,10 @@ func TestMCPServer(t *testing.T) {
 	}
 	defer session.Close()
 
+	if init := session.InitializeResult(); init == nil || !strings.Contains(init.Instructions, "Prefixes") || strings.Contains(init.Instructions, "yonsh -c") {
+		t.Fatalf("unexpected MCP instructions: %+v", init)
+	}
+
 	tools, err := session.ListTools(ctx, nil)
 	if err != nil {
 		t.Fatal(err)

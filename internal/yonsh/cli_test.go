@@ -67,6 +67,24 @@ func idOf(t *testing.T, out string) string {
 	return id
 }
 
+func TestHelpAndGuide(t *testing.T) {
+	for _, arg := range []string{"help", "--help", "-h"} {
+		out, err := exec.Command(binary, arg).CombinedOutput()
+		if err != nil || !strings.Contains(string(out), "Usage:") || len(out) >= display.Budget {
+			t.Fatalf("%s: %v, %d bytes: %q", arg, err, len(out), out)
+		}
+	}
+	out, err := exec.Command(binary, "guide").CombinedOutput()
+	if err != nil || !strings.Contains(string(out), "Prefixes") || strings.Contains(string(out), "yonsh -c") || len(out) >= display.Budget {
+		t.Fatalf("guide: %v, %d bytes: %q", err, len(out), out)
+	}
+	for _, args := range [][]string{{"--help", "extra"}, {"guide", "extra"}} {
+		if out, err := exec.Command(binary, args...).CombinedOutput(); err == nil || !bytes.HasPrefix(out, []byte("yonsh: Not executed:")) {
+			t.Fatalf("%v: %v, %q", args, err, out)
+		}
+	}
+}
+
 func TestVersion(t *testing.T) {
 	for _, arg := range []string{"version", "--version"} {
 		out, err := exec.Command(binary, arg).CombinedOutput()
@@ -94,7 +112,7 @@ func TestPrefixAndBash(t *testing.T) {
 			t.Fatalf("%q: %s", input, out)
 		}
 		if reason == "missing prefix" {
-			for _, hint := range []string{"Bash", "? ", "! ", "& ", "@ ", "@ <id>"} {
+			for _, hint := range []string{"Bash", "? ", "! ", "& ", "@ ", "@ <id>", "? yonsh guide"} {
 				if !strings.Contains(out, hint) {
 					t.Errorf("missing %q in %q", hint, out)
 				}

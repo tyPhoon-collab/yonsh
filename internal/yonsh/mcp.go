@@ -60,7 +60,9 @@ func newMCPServer(exe string) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{
 		Name:    "yonsh",
 		Version: Version,
-	}, nil)
+	}, &mcp.ServerOptions{
+		Instructions: guideText,
+	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "yonsh",
 		Description: "Run commands through yonsh, separating execution from output inspection. Prefer '!' for tests, builds, and lint; run commands without truncating with head/tail and filter saved output via '@'.",

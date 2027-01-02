@@ -63,6 +63,8 @@ CGO_ENABLED=1 go install github.com/tyPhoon-collab/yonsh@latest
 ## 基本的な使い方
 
 ```sh
+yonsh --help
+yonsh guide
 yonsh --version
 yonsh -c '! printf hello'
 yonsh -c '@'
@@ -75,12 +77,12 @@ yonsh -c '! stop ID'
 `&` で起動したプロセスは呼び出し元が終了しても動き続ける。
 `! stop ID` は対象の実行に停止要求を記録し、新しい履歴は作らない。
 
-MCP サーバー（`yonsh mcp`）、Pi の `shellPath` 差し替え、スキル [SKILL.md](skills/yonsh/SKILL.md) の配置は [エージェントとの統合と運用](docs/integration.md) を参照。
+MCP サーバー（`yonsh mcp`）や Pi の `shellPath` 差し替えの手順は [エージェントとの統合と運用](docs/integration.md) を参照。
 `yonsh read` や `yonsh history` の使い方も同じ文書にまとめている。
 
 ## ドキュメント
 
-- [エージェントとの統合と運用](docs/integration.md)：MCP、Pi 差し替え、スキル配置、履歴参照、適用範囲。
+- [エージェントとの統合と運用](docs/integration.md)：MCP、Pi 差し替え、履歴参照、適用範囲。
 - [製品仕様](docs/PRD.md)：入力の解釈、出力の上限、履歴の共有範囲。
 - [実行履歴のスキーマ](docs/schema.md)：ER 図と状態遷移図。
 - [MVP 検証](docs/MVP.md)：Bash やハーネスとの統合、容量の境界、障害時の挙動。

@@ -15,12 +15,51 @@ import (
 var Version = "dev"
 
 const prefixHelp = `Use a single prefix for the entire Bash script.
-Prefer ! to save context when you only need the exit status.
-  ! make test     Show output on failure; save it either way
-  ? pwd; ls       Show command output
+Output is saved to history and can be re-read via @ <id>.
+Prefer ! when you only need pass/fail (tests, builds, lint, git commit/push).
+  ! make test     Hide output on success (returns ID); show on failure
+  ? pwd           Show command output (one purpose per call)
   & npm run dev   Run in background
   @               List history
-  @ <id>          Read saved output`
+  @ <id>          Read or filter saved output (e.g. @ <id> | grep fail)
+Run '? yonsh guide' for the full guide.`
+
+const helpText = `yonsh - non-interactive shell for AI coding agents
+
+Usage:
+  yonsh -c '<prefix> <script>'          Run a Bash script with a leading prefix (!, ?, &, @)
+  yonsh mcp                             Start the stdio MCP server
+  yonsh history                         Print raw history (unformatted, no budget)
+  yonsh read <id> [--stdout|--stderr]   Print raw saved output (unformatted, no budget)
+  yonsh guide                           Print the agent usage guide
+  yonsh version | --version             Print version
+  yonsh help | --help | -h              Print this help`
+
+const guideText = `yonsh - non-interactive shell for AI coding agents
+
+Command output is saved to history and can be re-read anytime via @ ID.
+Separate command execution from output inspection so you only read what you need.
+
+Prefixes (place one prefix at the start of the entire script; inner ! and & belong to Bash):
+  ! <cmd>     Prefer this when you only need pass/fail (tests, builds, lint, git commit/push).
+              Hides output on success and returns an ID if there was output; shows output on failure.
+  ? <cmd>     Show output. Large output is omitted with an ID.
+              Keep each ? call to one purpose; separate status checks from reads (! make test, then ? git diff).
+  & <cmd>     Run in background and return an ID. Check readiness via @ ID; stop with ! stop ID.
+              If stop returns "stop requested", confirm exit with @ ID.
+  @           List history.
+  @ <id>      Read saved output (--stdout / --stderr, or pipe to filter).
+
+Replaying saved output:
+  Run large fetches (CI logs, test runs) without head/tail/grep, then filter via @ ID instead of re-running:
+    @ ID | grep -i fail | head
+    @ ID --stderr | tail -30
+  Judge pass/fail from the original run, not the filter command.
+  If a log is marked incomplete, output may be missing; do not assume "no match".
+
+History:
+  Commands and output are stored in plaintext and shared across projects for the same OS user.
+  Keep secrets out of commands/output, and only inspect or stop runs from your own task.`
 
 var direct = regexp.MustCompile(`^@[ \t]+([a-zA-Z0-9_-]+)(?:[ \t]+(--stdout|--stderr))?[ \t]*$`)
 var stopCommand = regexp.MustCompile(`^stop[ \t]+([a-zA-Z0-9_-]+)[ \t]*$`)
@@ -36,6 +75,20 @@ func Main() int {
 		if len(args) == 1 {
 			return run('&', args[0], os.NewFile(3, "ready"))
 		}
+	}
+	if len(args) > 0 && (args[0] == "help" || args[0] == "--help" || args[0] == "-h") {
+		if len(args) != 1 {
+			return fail("Not executed: invalid arguments. Usage: yonsh --help")
+		}
+		fmt.Println(helpText)
+		return 0
+	}
+	if len(args) > 0 && args[0] == "guide" {
+		if len(args) != 1 {
+			return fail("Not executed: invalid arguments. Usage: yonsh guide")
+		}
+		fmt.Println(guideText)
+		return 0
 	}
 	if len(args) > 0 && (args[0] == "version" || args[0] == "--version") {
 		if len(args) != 1 {

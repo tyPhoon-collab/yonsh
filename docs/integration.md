@@ -5,32 +5,31 @@ yonsh を AI コーディングエージェントの実行環境に組み込む�
 1. **シェル差し替え型（Pi 等）**：ハーネスの実行シェル自体を `yonsh` に差し替える。
 2. **MCP サーバー型（AGY 系 / Codex 系等）**：`yonsh mcp` を MCP ツールとして登録する。
 
-どちらも [skills/yonsh/SKILL.md](../skills/yonsh/SKILL.md) をあわせて配置すると、記号の使い分けと `@ ID` の読み戻しが安定する。
+専用のスキルファイルは不要だ。
+使い方はバイナリに同梱されており、初回エラー時の案内、`yonsh guide`、MCP の `Instructions` からエージェントへ自動で伝わる。
 
 ## 1. シェル差し替え型
 
 ### Pi
 
-`~/.pi/agent/settings.json` の `shellPath` に `yonsh` を指定し、`skills` にスキルディレクトリを追加する。
+`~/.pi/agent/settings.json` の `shellPath` に `yonsh` を指定する。
 
 ```json
 {
-  "shellPath": "yonsh",
-  "skills": [
-    "/path/to/yonsh/skills/yonsh"
-  ]
+  "shellPath": "yonsh"
 }
 ```
 
 `shellPath` を差し替えると、エージェントは外側の `yonsh -c` を付けず `? git status` のように直接入力する。
+初回に記号なしで実行された場合はエラー応答に記号一覧と `? yonsh guide` への案内が返る。
 記号のない内部コマンドも拒否されるため、差し替え前にハーネスの呼び出し方を確認する。
 
 ## 2. MCP サーバー型
 
-`yonsh mcp` は標準入出力（stdio）で MCP サーバーを起動し、`yonsh` ツール（`mode`, `command`, `cwd`）を提供する。
+`yonsh mcp` は標準入出力（stdio）で MCP サーバーを起動し、`yonsh` ツール（`mode`, `command`, `cwd`）と `Instructions`（運用ガイド）を提供する。
 
 MCP を登録するだけではエージェントが標準のシェル実行ツールを使い続けることがある。
-グローバルルールや `AGENTS.md` に「`yonsh` MCP が使える環境では原則 `yonsh` ツールを使う」旨を添え、[skills/yonsh/SKILL.md](../skills/yonsh/SKILL.md) をハーネスのスキルディレクトリ（例：`~/.agents/skills/yonsh/`）に配置する。
+グローバルルールや `AGENTS.md` に「`yonsh` MCP が使える環境では原則 `yonsh` ツールを使う」旨だけ添えておけばよい。
 
 ### AGY 系（Antigravity 等 / JSON 設定）
 
